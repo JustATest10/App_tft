@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide des Objets – TFT</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Inter',system-ui,sans-serif;background-color:#091428;background-image:radial-gradient(circle at 50% 0%,#112a46 0%,#091428 75%);background-attachment:fixed;color:#F0E6D2}
+  .font-hextech{font-family:'Cinzel',Georgia,serif}
+  .hextech-border{border:1px solid #C8AA6E;box-shadow:0 0 28px rgba(200,170,110,.14),inset 0 0 18px rgba(10,20,40,.85)}
+  .item-frame{border:2px solid #C8AA6E;box-shadow:0 3px 10px rgba(0,0,0,.65);background:#0A1428}
+  .artifact-frame{border:2px solid #F59E0B;box-shadow:0 0 12px rgba(245,158,11,.45),0 3px 10px rgba(0,0,0,.7);background:#121B2E}
+  .component-frame{border:1.5px solid #785A28;box-shadow:0 2px 6px rgba(0,0,0,.55);background:#0A1428}
+  .row-grid{display:grid;grid-template-columns:auto 1fr;gap:.5rem .9rem;align-items:center}
+  .row-grid .c-recipe{grid-column:1 / -1}
+  .row-grid .c-effect{grid-column:1 / -1}
+  @media (min-width:768px){
+    .row-grid,.head-grid{grid-template-columns:64px minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,2.4fr);gap:1rem}
+    .row-grid .c-recipe,.row-grid .c-effect{grid-column:auto}
+  }
+  .head-grid{display:none}
+  @media (min-width:768px){.head-grid{display:grid}}
+  .row-item{animation:fade .25s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .comp-btn{transition:transform .15s,border-color .15s}
+  .comp-btn:hover{transform:translateY(-2px)}
+  .comp-btn.sel{border-color:#C8AA6E;box-shadow:0 0 0 2px rgba(200,170,110,.45)}
+  :focus-visible{outline:2px solid #C8AA6E;outline-offset:2px}
+  mark{background:#C8AA6E33;color:#F0E6D2;border-radius:3px;padding:0 2px}
+  @media (prefers-reduced-motion:reduce){.row-item{animation:none}.comp-btn{transition:none}}
+</style>
+</head>
+<body class="min-h-screen py-5 px-3 sm:px-6 lg:px-8 antialiased selection:bg-[#C8AA6E] selection:text-[#091428]">
+
+<div class="max-w-5xl mx-auto">
+
+  <div class="flex items-center justify-center gap-2.5 mb-4 text-xs text-[#A09B8C]">
+    <span id="status-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+    <span id="status-text">Chargement des icônes…</span>
+  </div>
+
+  <div id="sheet" class="bg-[#0A1428] hextech-border rounded-2xl overflow-hidden shadow-2xl">
+
+    <div class="bg-gradient-to-r from-[#091428] via-[#13263E] to-[#091428] border-b border-[#C8AA6E]/50 px-6 py-5 text-center">
+      <div class="inline-block px-3 py-0.5 mb-2 rounded-full bg-[#C8AA6E]/15 border border-[#C8AA6E]/40 text-[#C8AA6E] text-xs font-semibold tracking-wider uppercase">Teamfight Tactics • Mémo Débutant</div>
+      <h1 id="sheet-title" class="font-hextech text-2xl sm:text-3xl font-bold tracking-wide"></h1>
+      <p id="sheet-subtitle" class="text-xs sm:text-sm text-[#A09B8C] mt-1"></p>
+    </div>
+
+    <!-- Onglets + recherche -->
+    <div class="bg-[#0B172C] border-b border-[#C8AA6E]/30 px-4 py-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+      <div id="category-tabs" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2" role="tablist" aria-label="Catégories d'objets"></div>
+      <div class="relative w-full lg:w-72">
+        <label for="search-input" class="sr-only">Rechercher</label>
+        <input id="search-input" type="search" autocomplete="off" oninput="handleSearch(this.value)" placeholder="Rechercher (tous les onglets)…" class="w-full bg-[#091428] border border-[#785A28]/70 focus:border-[#C8AA6E] rounded-lg pl-9 pr-8 py-2 text-xs sm:text-sm placeholder-[#A09B8C]/70 outline-none transition">
+        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[#C8AA6E] pointer-events-none">⌕</span>
+        <button type="button" id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A09B8C] hover:text-[#F0E6D2] text-xs font-bold" aria-label="Effacer la recherche">✕</button>
+      </div>
+    </div>
+
+    <!-- Sélecteur de composants -->
+    <div id="comp-section" class="hidden bg-[#0D1B33] border-b border-[#C8AA6E]/20 px-4 py-3">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <p class="text-xs sm:text-sm text-[#C8AA6E] font-semibold">Clique sur les composants que tu as en banc : je te dis ce que tu peux fabriquer.</p>
+        <button type="button" id="clear-comps" onclick="clearComps()" class="hidden text-xs text-[#A09B8C] hover:text-[#F0E6D2] underline">Réinitialiser</button>
+      </div>
+      <div id="comp-picker" class="grid grid-cols-4 sm:flex sm:flex-wrap gap-2"></div>
+      <p id="comp-hint" class="text-[12px] text-[#A09B8C] mt-2.5" aria-live="polite"></p>
+    </div>
+
+    <!-- Liste -->
+    <div class="head-grid px-4 py-3 bg-[#0E1E36] border-b border-[#C8AA6E]/40 text-[#C8AA6E] text-xs uppercase tracking-wider font-semibold">
+      <div>Objet</div><div>Nom</div><div class="text-center">Composants</div><div>Effet &amp; conseil</div>
+    </div>
+    <div id="items-list" class="divide-y divide-[#1E2D42]" aria-live="polite"></div>
+    <p id="result-count" class="px-4 py-2 text-[11px] text-[#A09B8C] border-t border-[#1E2D42]"></p>
+
+    <div class="bg-[#0E1B30] border-t border-[#C8AA6E]/40 p-5">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-[#C8AA6E]/20 text-[#C8AA6E] font-bold text-xs">✦</span>
+        <h2 id="tips-heading" class="font-hextech text-base sm:text-lg font-bold text-[#C8AA6E]"></h2>
+      </div>
+      <div id="tips-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <p class="text-center text-[11px] text-[#A09B8C]/80 mt-4 px-4">Artefacts configurés pour le Set 18 (Enchanted Wilds) ; les effets peuvent évoluer au fil des patchs.</p>
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-[#1E2328] text-[#F0E6D2] border border-[#C8AA6E] px-5 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium text-center max-w-md" role="status"></div>
+</div>
+
+<script>
+        // Bases CDN officielles Riot Data Dragon & CommunityDragon
+        const DDRAGON_BASE = "https://ddragon.leagueoflegends.com/cdn/14.23.1/img/item/";
+        const CDRAGON_BASE = "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/standard/";
+        const CDRAGON_ORNN = "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/";
+        const CDRAGON_SHIMMER = "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/shimmerscale/";
+        const CDRAGON_TFT_ICONS = "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/";
+        const CDRAGON_GAME = "https://raw.communitydragon.org/latest/game/";
+        const CDRAGON_JSON = "https://raw.communitydragon.org/latest/cdragon/tft/fr_fr.json";
+
+        // Dictionnaires dynamiques remplis par le JSON officiel TFT (par apiName et par nom FR)
+        const dynamicIconRegistry = new Map();
+        const dynamicNameIconRegistry = new Map();
+
+        /**
+         * Construit la liste ordonnée des URLs officielles de secours pour une image donnée
+         * (Data Dragon ID -> CommunityDragon TFT standard -> JSON dynamique -> SVG embarqué garanti)
+         */
+        function buildIconCandidates(entry) {
+            const urls = [];
+            const pushUnique = u => { if (u && !urls.includes(u)) urls.push(u); };
+
+            // 1. URL trouvée dynamiquement dans le JSON officiel TFT fr_fr (par apiName ou par nom exact FR)
+            if (entry.apiNames) {
+                for (const api of entry.apiNames) {
+                    pushUnique(dynamicIconRegistry.get(api.toLowerCase()));
+                }
+            }
+            if (entry.name) {
+                const cleanName = entry.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+                pushUnique(dynamicNameIconRegistry.get(cleanName));
+            }
+
+            // 2. Pour les artefacts TFT : tester en priorité les dossiers officiels TFT CommunityDragon (ornn_items, hexcore, shimmerscale, standard)
+            if (entry.isArtifact) {
+                if (entry.artifactUrls) {
+                    for (const u of entry.artifactUrls) pushUnique(u);
+                }
+                if (entry.cdragonFile) {
+                    pushUnique(CDRAGON_ORNN + entry.cdragonFile);
+                    pushUnique(CDRAGON_TFT_ICONS + entry.cdragonFile);
+                    pushUnique(CDRAGON_SHIMMER + entry.cdragonFile);
+                    pushUnique(CDRAGON_BASE + entry.cdragonFile);
+                }
+                if (entry.altCdragonFile) {
+                    pushUnique(CDRAGON_ORNN + entry.altCdragonFile);
+                    pushUnique(CDRAGON_BASE + entry.altCdragonFile);
+                }
+            }
+
+            // 3. Data Dragon officiel Riot (très stable, CORS activé)
+            if (entry.ddragonId) {
+                pushUnique(DDRAGON_BASE + entry.ddragonId + ".png");
+            }
+
+            // 4. CommunityDragon standard TFT item icons
+            if (entry.cdragonFile) {
+                pushUnique(CDRAGON_BASE + entry.cdragonFile);
+            }
+
+            // 5. CommunityDragon alternatif (si fourni)
+            if (entry.altCdragonFile) {
+                pushUnique(CDRAGON_BASE + entry.altCdragonFile);
+            }
+
+            // 5. Fallback SVG inline stylisé (zéro requête réseau, ne peut jamais casser)
+            const initials = (entry.shortCode || entry.name.slice(0, 2)).toUpperCase();
+            const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#1E3A5F"/>
+                        <stop offset="100%" stop-color="#091428"/>
+                    </linearGradient>
+                </defs>
+                <rect width="64" height="64" fill="url(#g)"/>
+                <rect x="2" y="2" width="60" height="60" fill="none" stroke="#C8AA6E" stroke-width="2"/>
+                <text x="32" y="38" text-anchor="middle" fill="#F0E6D2" font-family="Arial, sans-serif" font-weight="bold" font-size="18">${initials}</text>
+            </svg>`;
+            urls.push("data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svgMarkup));
+
+            return urls;
+        }
+
+        /**
+         * Gestionnaire onerror en cascade : passe proprement à l'URL suivante sans boucle infinie
+         */
+        function handleImageFallback(imgEl) {
+            try {
+                const candidates = JSON.parse(imgEl.dataset.candidates || "[]");
+                let idx = parseInt(imgEl.dataset.idx || "0", 10) + 1;
+                if (idx < candidates.length) {
+                    imgEl.dataset.idx = String(idx);
+                    imgEl.src = candidates[idx];
+                } else {
+                    imgEl.onerror = null;
+                }
+            } catch (e) {
+                imgEl.onerror = null;
+            }
+        }
+
+        /**
+         * Les 8 composants de base TFT avec leurs identifiants officiels exacts
+         */
+        const COMPONENTS_META = {
+            sword: {
+                name: "BF Glaive",
+                shortCode: "BF",
+                ddragonId: "1038",
+                cdragonFile: "bf_sword.png",
+                altCdragonFile: "tft_item_bfsword.png",
+                apiNames: ["TFT_Item_BFSword"]
+            },
+            bow: {
+                name: "Arc courbe",
+                shortCode: "ARC",
+                ddragonId: "1043",
+                cdragonFile: "recurve_bow.png",
+                altCdragonFile: "tft_item_recurvebow.png",
+                apiNames: ["TFT_Item_RecurveBow"]
+            },
+            rod: {
+                name: "Baguette trop grosse",
+                shortCode: "BAG",
+                ddragonId: "1058",
+                cdragonFile: "needlessly_large_rod.png",
+                altCdragonFile: "tft_item_needlesslylargerod.png",
+                apiNames: ["TFT_Item_NeedlesslyLargeRod"]
+            },
+            tear: {
+                name: "Larme de la déesse",
+                shortCode: "LAR",
+                ddragonId: "3070",
+                cdragonFile: "tear_of_the_goddess.png",
+                altCdragonFile: "tft_item_tearofthegoddess.png",
+                apiNames: ["TFT_Item_TearOfTheGoddess"]
+            },
+            vest: {
+                name: "Cotte de mailles",
+                shortCode: "COT",
+                ddragonId: "1031",
+                cdragonFile: "chain_vest.png",
+                altCdragonFile: "tft_item_chainvest.png",
+                apiNames: ["TFT_Item_ChainVest"]
+            },
+            cloak: {
+                name: "Manteau de Négatron",
+                shortCode: "NEG",
+                ddragonId: "1057",
+                cdragonFile: "negatron_cloak.png",
+                altCdragonFile: "tft_item_negatroncloak.png",
+                apiNames: ["TFT_Item_NegatronCloak"]
+            },
+            belt: {
+                name: "Ceinture du Géant",
+                shortCode: "CEI",
+                ddragonId: "1011",
+                cdragonFile: "giants_belt.png",
+                altCdragonFile: "tft_item_giantsbelt.png",
+                apiNames: ["TFT_Item_GiantsBelt"]
+            },
+            glove: {
+                name: "Gants d'entraînement",
+                shortCode: "GAN",
+                ddragonId: "1051",
+                cdragonFile: "sparring_gloves.png",
+                altCdragonFile: "tft_item_sparringgloves.png",
+                apiNames: ["TFT_Item_SparringGloves"]
+            }
+        };
+
+        /**
+         * Catalogue complet des 4 onglets (Tanks, Mages / AP, Combattants, DPS Distance AD)
+         */
+        const CATEGORIES_DATA = {
+            craft: {
+                tabLabel: "🔧 Mes composants",
+                title: "Que puis-je fabriquer ? – TFT",
+                subtitle: "Sélectionne tes composants : toutes les recettes possibles, tous rôles confondus",
+                tipsTitle: "Conseils rapides – Composants",
+                virtual: true,
+                tips: [
+                    {
+                        icon: "1️⃣",
+                        title: "Un seul composant",
+                        text: "Clique-le pour voir <strong class='text-[#F0E6D2]'>tout ce qu'il permet</strong> et quel second composant il te manque."
+                    },
+                    {
+                        icon: "2️⃣",
+                        title: "Deux composants",
+                        text: "Tu obtiens la <strong class='text-[#F0E6D2]'>recette exacte</strong>. Pour un doublon (ex. 2 Ceintures), clique deux fois sur le même composant."
+                    },
+                    {
+                        icon: "⏳",
+                        title: "Ne te précipite pas",
+                        text: "Garde un composant en réserve tant que tu n'as pas vu ta composition : mieux vaut <strong class='text-[#F0E6D2]'>attendre le bon objet</strong> que forcer une recette."
+                    }
+                ],
+                items: []
+            },
+
+            tanks: {
+                tabLabel: "🛡️ Tanks",
+                title: "Guide des Objets Tank – TFT",
+                subtitle: "Recettes officielles, composants à combiner et rôle défensif en combat",
+                tipsTitle: "Conseils rapides pour débuter – Tanks",
+                tips: [
+                    {
+                        icon: "🔥",
+                        title: "Anti-soin indispensable",
+                        text: "Fais une <strong class='text-[#F0E6D2]'>Cape solaire</strong> dès que tu as une Ceinture et une Cotte de mailles : elle brûle les ennemis proches et réduit leurs soins."
+                    },
+                    {
+                        icon: "🛡️",
+                        title: "Armure vs Résistance Magique",
+                        text: "Face à des attaquants physiques, fais l'<strong class='text-[#F0E6D2]'>Armure roncière</strong>. Face à des mages, privilégie la <strong class='text-[#F0E6D2]'>Griffe de dragon</strong>."
+                    },
+                    {
+                        icon: "🗿",
+                        title: "Le meilleur objet polyvalent",
+                        text: "Le <strong class='text-[#F0E6D2]'>Lithoplastron de gargouille</strong> est parfait sur ton tank principal placé tout seul devant : plus il est ciblé, plus il résiste."
+                    }
+                ],
+                items: [
+                    {
+                        name: "Armure de Warmog",
+                        shortCode: "WAR",
+                        ddragonId: "3083",
+                        cdragonFile: "warmogs_armor.png",
+                        apiNames: ["TFT_Item_WarmogsArmor"],
+                        comp1: "belt",
+                        comp2: "belt",
+                        statsBadge: "+PV Max & Régénération",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Octroie un énorme bonus de <strong>PV max</strong> et de régénération pour survivre très longtemps face à tous les types de dégâts."
+                    },
+                    {
+                        name: "Lithoplastron de gargouille",
+                        shortCode: "GAR",
+                        ddragonId: "3193",
+                        cdragonFile: "gargoyle_stoneplate.png",
+                        apiNames: ["TFT_Item_GargoyleStoneplate"],
+                        comp1: "vest",
+                        comp2: "cloak",
+                        statsBadge: "+Armure & RM par cible",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Donne de l'<strong>Armure</strong> et de la <strong>Résistance magique</strong> supplémentaires pour chaque ennemi qui cible le porteur (idéal en solo devant)."
+                    },
+                    {
+                        name: "Armure roncière",
+                        shortCode: "RON",
+                        ddragonId: "3075",
+                        cdragonFile: "bramble_vest.png",
+                        apiNames: ["TFT_Item_BrambleVest"],
+                        comp1: "vest",
+                        comp2: "vest",
+                        statsBadge: "+Armure & Anti-Critique",
+                        badgeColor: "text-orange-300 bg-orange-950/80 border-orange-700/50",
+                        effect: "Fournit beaucoup d'<strong>Armure</strong>, des PV max, réduit les dégâts des attaques et inflige des dégâts magiques aux ennemis proches."
+                    },
+                    {
+                        name: "Griffe de dragon",
+                        shortCode: "GRI",
+                        ddragonId: "3190",
+                        cdragonFile: "dragons_claw.png",
+                        apiNames: ["TFT_Item_DragonsClaw"],
+                        comp1: "cloak",
+                        comp2: "cloak",
+                        statsBadge: "+Résistance Magique & Soin",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Apporte une forte <strong>Résistance magique</strong> et régénère régulièrement des PV max : parfait contre les compositions basées sur les sorts."
+                    },
+                    {
+                        name: "Cape solaire",
+                        shortCode: "SOL",
+                        ddragonId: "3068",
+                        cdragonFile: "sunfire_cape.png",
+                        apiNames: ["TFT_Item_SunfireCape"],
+                        comp1: "belt",
+                        comp2: "vest",
+                        statsBadge: "Brûlure & Anti-Soin",
+                        badgeColor: "text-rose-300 bg-rose-950/80 border-rose-700/50",
+                        effect: "Confère des PV et de l'Armure ; applique <strong>Brûlure</strong> et <strong>Hémorragie</strong> (réduit les soins reçus) aux ennemis proches."
+                    },
+                    {
+                        name: "Visage spirituel / Rédemption",
+                        subtitle: "Ceinture + Larme (ou Manteau selon le set)",
+                        shortCode: "VIS",
+                        ddragonId: "3065",
+                        cdragonFile: "redemption.png",
+                        altCdragonFile: "spirit_visage.png",
+                        apiNames: ["TFT_Item_Redemption", "TFT_Item_SpiritVisage"],
+                        comp1: "belt",
+                        comp2: "tear",
+                        statsBadge: "+PV, Soins & Boucliers",
+                        badgeColor: "text-teal-300 bg-teal-950/80 border-teal-700/50",
+                        effect: "Augmente les <strong>PV max</strong>, renforce l'efficacité des <strong>soins et boucliers</strong> reçus et aide le tank à tenir sur la durée."
+                    },
+                    {
+                        name: "Vœu du protecteur",
+                        shortCode: "VOE",
+                        ddragonId: "3109",
+                        cdragonFile: "protectors_vow.png",
+                        altCdragonFile: "frozen_heart.png",
+                        apiNames: ["TFT_Item_FrozenHeart", "TFT_Item_ProtectorsVow"],
+                        comp1: "tear",
+                        comp2: "vest",
+                        statsBadge: "+Mana départ & Bouclier",
+                        badgeColor: "text-indigo-300 bg-indigo-950/80 border-indigo-700/50",
+                        effect: "Donne du <strong>Mana de départ</strong> pour lancer son sort plus vite, plus un gros <strong>bouclier</strong> et des résistances sous un seuil de PV."
+                    },
+                    {
+                        name: "Étincelle ionique",
+                        shortCode: "ETI",
+                        ddragonId: "3157",
+                        cdragonFile: "ionic_spark.png",
+                        apiNames: ["TFT_Item_IonicSpark"],
+                        comp1: "rod",
+                        comp2: "cloak",
+                        statsBadge: "Réduit la RM ennemie",
+                        badgeColor: "text-purple-300 bg-purple-950/80 border-purple-700/50",
+                        effect: "Réduit la <strong>Résistance magique</strong> des ennemis proches (aide tes mages à faire plus mal) et les foudroie quand ils lancent un sort."
+                    },
+                    {
+                        name: "Linceul de la congruence",
+                        shortCode: "LIN",
+                        ddragonId: "3110",
+                        cdragonFile: "evenshroud.png",
+                        altCdragonFile: "spectral_gauntlet.png",
+                        apiNames: ["TFT_Item_SpectralGauntlet", "TFT_Item_Evenshroud"],
+                        comp1: "belt",
+                        comp2: "cloak",
+                        statsBadge: "Réduit l'Armure ennemie",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Réduit l'<strong>Armure</strong> des ennemis proches (aide tes attaquants physiques) et confère un bonus défensif en début de combat."
+                    },
+                    {
+                        name: "Cœur intrépide",
+                        shortCode: "COE",
+                        ddragonId: "3742",
+                        cdragonFile: "steadfast_heart.png",
+                        altCdragonFile: "night_harvester.png",
+                        apiNames: ["TFT_Item_NightHarvester", "TFT_Item_SteadfastHeart"],
+                        comp1: "vest",
+                        comp2: "glove",
+                        statsBadge: "Réduction de dégâts",
+                        badgeColor: "text-red-300 bg-red-950/80 border-red-700/50",
+                        effect: "Offre Armure, PV et critique, tout en accordant une <strong>réduction de dégâts</strong> renforcée tant que le porteur a plus de 50% de ses PV."
+                    },
+                    {
+                        name: "Cotte de mailles du magnat",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "MAG",
+                        ddragonId: "3742",
+                        cdragonFile: "moguls_mail.png",
+                        altCdragonFile: "tft7_item_shimmerscalemogulsmail.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/shimmerscale/moguls_mail.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/moguls_mail.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_mogulsmail.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_MogulsMail", "TFT7_Item_ShimmerscaleMogulsMail"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Cumul & Or",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Gagne de l'Armure, de la RM et des PV à chaque dégât subi (jusqu'à 35 charges). Au max, octroie <strong>1 PO</strong> puis 1 PO toutes les 11 s."
+                    },
+                    {
+                        name: "Talisman d'ascension",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "TAL",
+                        ddragonId: "3069",
+                        cdragonFile: "talisman_of_ascension.png",
+                        altCdragonFile: "tft_item_artifact_talismanofascension.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/talisman_of_ascension.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/hexcore/tft_item_artifact_talismanofascension.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_TalismanOfAscension"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Montée en puissance",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Donne PV, AD et AP ; après un délai en combat, confère un gros bonus de <strong>PV max</strong> et d'<strong>amplification des dégâts</strong> jusqu'à la fin."
+                    },
+                    {
+                        name: "Égide de l'aube",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "AUB",
+                        ddragonId: "3075",
+                        cdragonFile: "aegis_of_dawn.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/aegis_of_dawn.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_AegisOfDawn"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Vol d'Armure & Soin",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Toutes les 2,5 s, vole de l'<strong>Armure</strong> aux ennemis proches (1 hex) et soigne selon l'Armure du porteur (plus rapide avec Égide du crépuscule)."
+                    },
+                    {
+                        name: "Égide du crépuscule",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "CRE",
+                        ddragonId: "3190",
+                        cdragonFile: "aegis_of_dusk.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/aegis_of_dusk.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_AegisOfDusk"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Vol de RM & Dégâts",
+                        badgeColor: "text-indigo-300 bg-indigo-950/80 border-indigo-700/50",
+                        effect: "Toutes les 2,5 s, vole de la <strong>Résistance magique</strong> aux ennemis proches (1 hex) et inflige des dégâts magiques proportionnels à la RM."
+                    },
+                    {
+                        name: "Idole interdite",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "IDO",
+                        ddragonId: "3065",
+                        cdragonFile: "forbidden_idol.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/forbidden_idol.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_ForbiddenIdol"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Boucliers -> PV max",
+                        badgeColor: "text-teal-300 bg-teal-950/80 border-teal-700/50",
+                        effect: "Donne beaucoup de PV et de régénération de mana ; 40% de la valeur des <strong>boucliers</strong> est convertie en <strong>PV max</strong>."
+                    },
+                    {
+                        name: "Brise-coque",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "BRI",
+                        ddragonId: "3083",
+                        cdragonFile: "hullcrusher.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/hullcrusher.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_Hullcrusher"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Solo en première ligne",
+                        badgeColor: "text-orange-300 bg-orange-950/80 border-orange-700/50",
+                        effect: "Confère Armure et RM ; en début de combat, s'il n'y a <strong>aucun allié adjacent</strong>, octroie <strong>400 PV</strong>, +10% AD et +10% AP."
+                    },
+                    {
+                        name: "Écusson de lumière",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "ECU",
+                        ddragonId: "3193",
+                        cdragonFile: "lightshield_crest.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/lightshield_crest.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_LightshieldCrest"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Bouclier allié",
+                        badgeColor: "text-yellow-300 bg-yellow-950/80 border-yellow-700/50",
+                        effect: "Toutes les 3 s, protège l'allié ayant le plus faible % de PV avec un <strong>bouclier</strong> basé sur l'Armure et la RM du porteur (et à sa mort pour tous)."
+                    },
+                    {
+                        name: "Gantelet du néant",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "GAN",
+                        ddragonId: "3109",
+                        cdragonFile: "void_gauntlet.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/void_gauntlet.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_VoidGauntlet"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Résistance frontline",
+                        badgeColor: "text-purple-300 bg-purple-950/80 border-purple-700/50",
+                        effect: "Artefact défensif de première ligne pour renforcer la tenue en combat de tes tanks principaux."
+                    }
+                ]
+            },
+
+            mages: {
+                tabLabel: "🔮 Mages / AP",
+                title: "Guide des Objets Mages (AP) – TFT",
+                subtitle: "Puissance magique, génération de mana et sorts dévastateurs à distance",
+                tipsTitle: "Conseils rapides pour débuter – Mages / AP",
+                tips: [
+                    {
+                        icon: "💧",
+                        title: "Lancer ses sorts plus vite",
+                        text: "Un mage a toujours besoin d'un objet de Mana : mets un <strong class='text-[#F0E6D2]'>Buff bleu</strong> s'il a peu de mana max (≤ 50), ou une <strong class='text-[#F0E6D2]'>Lance de Shojin</strong> s'il attaque régulièrement."
+                    },
+                    {
+                        icon: "💥",
+                        title: "Faire exploser les sorts",
+                        text: "Associe la génération de mana avec un gros objet de dégâts comme le <strong class='text-[#F0E6D2]'>Gantelet précieux</strong> (sorts critiques) ou la <strong class='text-[#F0E6D2]'>Coiffe de Rabadon</strong>."
+                    },
+                    {
+                        icon: "📖",
+                        title: "Brûler toute l'équipe adverse",
+                        text: "Sur un mage qui touche plusieurs ennemis (sorts de zone), le <strong class='text-[#F0E6D2]'>Morellonomicon</strong> applique Brûlure et anti-soin à tout le monde."
+                    }
+                ],
+                items: [
+                    {
+                        name: "Coiffe de Rabadon",
+                        shortCode: "RAB",
+                        ddragonId: "3089",
+                        cdragonFile: "rabadons_deathcap.png",
+                        apiNames: ["TFT_Item_RabadonsDeathcap"],
+                        comp1: "rod",
+                        comp2: "rod",
+                        statsBadge: "+Puissance (AP) massive",
+                        badgeColor: "text-purple-300 bg-purple-950/80 border-purple-700/50",
+                        effect: "Octroie un massif bonus de <strong>Puissance (AP)</strong> et d'amplification des dégâts : l'objet le plus direct pour gonfler les dégâts d'un sort."
+                    },
+                    {
+                        name: "Gantelet précieux",
+                        shortCode: "GAN",
+                        ddragonId: "3152",
+                        cdragonFile: "jeweled_gauntlet.png",
+                        apiNames: ["TFT_Item_JeweledGauntlet"],
+                        comp1: "rod",
+                        comp2: "glove",
+                        statsBadge: "Sorts Critiques & AP",
+                        badgeColor: "text-fuchsia-300 bg-fuchsia-950/80 border-fuchsia-700/50",
+                        effect: "Permet aux <strong>sorts d'infliger des coups critiques</strong> et augmente la Puissance : incontournable sur tous les mages à gros dégâts."
+                    },
+                    {
+                        name: "Lance de Shojin",
+                        shortCode: "SHO",
+                        ddragonId: "3161",
+                        cdragonFile: "spear_of_shojin.png",
+                        apiNames: ["TFT_Item_SpearOfShojin"],
+                        comp1: "sword",
+                        comp2: "tear",
+                        statsBadge: "+Mana par attaque",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Rend du <strong>Mana bonus à chaque attaque</strong> de base, en plus de donner AD, AP et Mana : parfait sur les mages qui lancent souvent leur sort."
+                    },
+                    {
+                        name: "Buff bleu",
+                        shortCode: "BLU",
+                        ddragonId: "3102",
+                        cdragonFile: "blue_buff.png",
+                        apiNames: ["TFT_Item_BlueBuff"],
+                        comp1: "tear",
+                        comp2: "tear",
+                        statsBadge: "Mana rapide & Dégâts",
+                        badgeColor: "text-blue-300 bg-blue-950/80 border-blue-700/50",
+                        effect: "Réduit le coût en Mana, rend du Mana après chaque sort et augmente les dégâts après une élimination : redoutable sur les mages à faible barre de mana."
+                    },
+                    {
+                        name: "Bâton de l'archange",
+                        shortCode: "ARC",
+                        ddragonId: "3003",
+                        cdragonFile: "archangels_staff.png",
+                        apiNames: ["TFT_Item_ArchangelsStaff"],
+                        comp1: "rod",
+                        comp2: "tear",
+                        statsBadge: "+AP cumulable en combat",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Gagne régulièrement de la <strong>Puissance (AP)</strong> toutes les quelques secondes pendant le combat : dévastateur dans les combats qui durent."
+                    },
+                    {
+                        name: "Dent de Nashor",
+                        shortCode: "NAS",
+                        ddragonId: "3115",
+                        cdragonFile: "nashors_tooth.png",
+                        altCdragonFile: "leviathan.png",
+                        apiNames: ["TFT_Item_Leviathan", "TFT_Item_NashorsTooth"],
+                        comp1: "bow",
+                        comp2: "belt",
+                        statsBadge: "+Vitesse d'attaque après sort",
+                        badgeColor: "text-yellow-300 bg-yellow-950/80 border-yellow-700/50",
+                        effect: "Octroie un gros bonus de <strong>Vitesse d'attaque</strong> juste après avoir lancé un sort, permettant de recharger sa barre de mana très vite."
+                    },
+                    {
+                        name: "Morellonomicon",
+                        shortCode: "MOR",
+                        ddragonId: "3165",
+                        cdragonFile: "morellonomicon.png",
+                        apiNames: ["TFT_Item_Morellonomicon"],
+                        comp1: "rod",
+                        comp2: "belt",
+                        statsBadge: "Brûlure & Anti-Soin de zone",
+                        badgeColor: "text-rose-300 bg-rose-950/80 border-rose-700/50",
+                        effect: "Les dégâts de sorts appliquent <strong>Brûlure</strong> et <strong>Hémorragie</strong> (anti-soin) aux ennemis touchés : idéal sur les sorts de zone."
+                    },
+                    {
+                        name: "Pistolame Hextech",
+                        shortCode: "PIS",
+                        ddragonId: "3146",
+                        cdragonFile: "hextech_gunblade.png",
+                        apiNames: ["TFT_Item_HextechGunblade"],
+                        comp1: "sword",
+                        comp2: "rod",
+                        statsBadge: "Vol de vie & Soin allié",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Confère du <strong>Vol de vie</strong> sur les sorts et soigne en même temps l'allié ayant le moins de PV : excellent pour garder ton tank en vie."
+                    },
+                    {
+                        name: "Brise-garde",
+                        shortCode: "BRI",
+                        ddragonId: "3135",
+                        cdragonFile: "guardbreaker.png",
+                        altCdragonFile: "power_gauntlet.png",
+                        apiNames: ["TFT_Item_PowerGauntlet", "TFT_Item_Guardbreaker"],
+                        comp1: "belt",
+                        comp2: "glove",
+                        statsBadge: "Bonus contre Boucliers",
+                        badgeColor: "text-cyan-300 bg-cyan-950/80 border-cyan-700/50",
+                        effect: "Augmente fortement les dégâts dès que le porteur touche un ennemi protégé par un <strong>bouclier</strong> (excellent sur mages et tireurs)."
+                    },
+                    {
+                        name: "Tueur de géants",
+                        shortCode: "TUE",
+                        ddragonId: "3036",
+                        cdragonFile: "giant_slayer.png",
+                        altCdragonFile: "madreds_bloodrazor.png",
+                        apiNames: ["TFT_Item_MadredsBloodrazor", "TFT_Item_GiantSlayer"],
+                        comp1: "sword",
+                        comp2: "bow",
+                        statsBadge: "+Dégâts contre gros PV",
+                        badgeColor: "text-orange-300 bg-orange-950/80 border-orange-700/50",
+                        effect: "Inflige des <strong>dégâts bonus massifs</strong> contre les ennemis ayant beaucoup de PV max : indispensable pour faire fondre les gros tanks."
+                    },
+                    {
+                        name: "Paradoxe de Zhonya",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "ZHO",
+                        ddragonId: "3157",
+                        cdragonFile: "zhonyas_paradox.png",
+                        altCdragonFile: "tft9_item_ornnzhonyasparadox.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/zhonyas_paradox.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_item_ornnzhonyasparadox.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_zhonyasparadox.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_ZhonyasParadox", "TFT9_Item_OrnnZhonyasParadox"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Stase & Survie",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Donne AP et résistances ; déclenche une <strong>stase invulnérable et inciblable</strong> pour protéger un carry exposé au burst ou aux assassins."
+                    },
+                    {
+                        name: "Manazane",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "MAN",
+                        ddragonId: "3040",
+                        cdragonFile: "manazane.png",
+                        altCdragonFile: "tft9_item_ornnmuramana.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/manazane.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_item_ornnmuramana.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_manazane.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_Manazane", "TFT9_Item_OrnnMuramana"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • +110 Mana après 1er sort",
+                        badgeColor: "text-blue-300 bg-blue-950/80 border-blue-700/50",
+                        effect: "Après avoir lancé son premier sort en combat, octroie <strong>110 Mana en 5 secondes</strong> pour enchaîner un second sort très rapidement."
+                    },
+                    {
+                        name: "Fléau de liche",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "LIC",
+                        ddragonId: "3100",
+                        cdragonFile: "lich_bane.png",
+                        altCdragonFile: "tft_item_artifact_lichbane.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/lich_bane.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_lichbane.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_LichBane"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Dégâts après sort",
+                        badgeColor: "text-fuchsia-300 bg-fuchsia-950/80 border-fuchsia-700/50",
+                        effect: "La première attaque après chaque lancement de sort inflige de lourds <strong>dégâts magiques bonus</strong> (qui augmentent selon la phase)."
+                    },
+                    {
+                        name: "Tempête de Luden",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "LUD",
+                        ddragonId: "3285",
+                        cdragonFile: "ludens_tempest.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/ludens_tempest.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_LudensTempest"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Overkill & Burst AP",
+                        badgeColor: "text-purple-300 bg-purple-950/80 border-purple-700/50",
+                        effect: "Inflige <strong>100% des dégâts en excès + 130</strong> en dégâts magiques aux deux ennemis les plus proches de la cible."
+                    },
+                    {
+                        name: "Joyau flétrissant",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "JOY",
+                        ddragonId: "3152",
+                        cdragonFile: "blighting_jewel.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/blighting_jewel.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_BlightingJewel"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Réduit la RM / Mana",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Infliger des dégâts magiques réduit la <strong>RM</strong> de la cible de 3 (ou rend du <strong>Mana</strong> si sa RM est déjà à 0)."
+                    },
+                    {
+                        name: "Aube radieuse",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "AUB",
+                        ddragonId: "3003",
+                        cdragonFile: "dawncore.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/dawncore.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_Dawncore"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Coût en Mana réduit",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Réduit le coût en Mana du premier sort de 10, puis réduit le coût des lancers suivants de <strong>5%</strong> (jusqu'à un minimum de 15)."
+                    },
+                    {
+                        name: "Pacte éternel",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "PAC",
+                        ddragonId: "3102",
+                        cdragonFile: "eternal_pact.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/eternal_pact.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_EternalPact"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Lien & Bouclier allié",
+                        badgeColor: "text-cyan-300 bg-cyan-950/80 border-cyan-700/50",
+                        effect: "En début de combat, se lie à l'allié ayant le plus de PV max : lui octroie un <strong>bouclier</strong> toutes les 6 s et gagne des stats s'il tombe."
+                    },
+                    {
+                        name: "Concentration d'horizon",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "HOR",
+                        ddragonId: "3089",
+                        cdragonFile: "horizon_focus.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/horizon_focus.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_HorizonFocus"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Foudre sur étourdissement",
+                        badgeColor: "text-yellow-300 bg-yellow-950/80 border-yellow-700/50",
+                        effect: "Étourdir un ennemi déclenche une foudre infligeant <strong>30% de ses PV max</strong> en dégâts magiques."
+                    },
+                    {
+                        name: "Étincelle de Statikk",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "STA",
+                        ddragonId: "3087",
+                        cdragonFile: "statikk_shiv.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/statikk_shiv.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_StatikkShiv"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Éclairs toutes les 3 attaques",
+                        badgeColor: "text-indigo-300 bg-indigo-950/80 border-indigo-700/50",
+                        effect: "Toutes les 3 attaques, déclenche des éclairs magiques sur 6 ennemis (évolue avec la <strong>Puissance AP</strong>)."
+                    }
+                ]
+            },
+
+            fighters: {
+                tabLabel: "⚔️ Combattants",
+                title: "Guide des Objets Combattants – TFT",
+                subtitle: "Équilibre entre dégâts, vol de vie et survie pour les champions de mêlée",
+                tipsTitle: "Conseils rapides pour débuter – Combattants",
+                tips: [
+                    {
+                        icon: "🩸",
+                        title: "La survie par le soin",
+                        text: "Un combattant se bat au corps-à-corps et prend des coups : donne-lui presque toujours une <strong class='text-[#F0E6D2]'>Soif-de-sang</strong> ou une <strong class='text-[#F0E6D2]'>Main de la justice</strong>."
+                    },
+                    {
+                        icon: "🛡️",
+                        title: "Éviter de mourir trop vite",
+                        text: "Le <strong class='text-[#F0E6D2]'>Gage de Sterak</strong> (bouclier d'urgence) et le <strong class='text-[#F0E6D2]'>Manteau de la nuit</strong> (devenir inciblable) sauvent ton carry mêlée du focus ennemi."
+                    },
+                    {
+                        icon: "⚡",
+                        title: "Monter en puissance",
+                        text: "La <strong class='text-[#F0E6D2]'>Détermination du titan</strong> cumule des charges quand ton combattant attaque ou encaisse, le rendant énorme en fin de combat."
+                    }
+                ],
+                items: [
+                    {
+                        name: "Soif-de-sang",
+                        shortCode: "SOI",
+                        ddragonId: "3072",
+                        cdragonFile: "bloodthirster.png",
+                        apiNames: ["TFT_Item_Bloodthirster"],
+                        comp1: "sword",
+                        comp2: "cloak",
+                        statsBadge: "Vol de vie & Bouclier",
+                        badgeColor: "text-rose-300 bg-rose-950/80 border-rose-700/50",
+                        effect: "Donne de l'<strong>Omnivampirisme</strong> (soin sur tous les dégâts) et un gros <strong>bouclier</strong> d'urgence quand les PV tombent sous 40%."
+                    },
+                    {
+                        name: "Détermination du titan",
+                        shortCode: "TIT",
+                        ddragonId: "3053",
+                        cdragonFile: "titans_resolve.png",
+                        apiNames: ["TFT_Item_TitansResolve"],
+                        comp1: "bow",
+                        comp2: "vest",
+                        statsBadge: "+Dégâts & Résistances cumulables",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Gagne des dégâts et des résistances à chaque attaque lancée ou coup reçu (jusqu'à 25 charges) : l'objet roi des combattants."
+                    },
+                    {
+                        name: "Gage de Sterak",
+                        shortCode: "STE",
+                        ddragonId: "3053",
+                        cdragonFile: "steraks_gage.png",
+                        apiNames: ["TFT_Item_SteraksGage"],
+                        comp1: "sword",
+                        comp2: "belt",
+                        statsBadge: "+PV max & Attaque d'urgence",
+                        badgeColor: "text-orange-300 bg-orange-950/80 border-orange-700/50",
+                        effect: "Une fois par combat sous 60% de PV, confère un large bonus de <strong>PV max</strong> (ou bouclier) et d'<strong>Attaque (AD)</strong> pour retourner le duel."
+                    },
+                    {
+                        name: "Main de la justice",
+                        shortCode: "MAI",
+                        ddragonId: "3003",
+                        cdragonFile: "hand_of_justice.png",
+                        altCdragonFile: "unstable_concoction.png",
+                        apiNames: ["TFT_Item_UnstableConcoction", "TFT_Item_HandOfJustice"],
+                        comp1: "tear",
+                        comp2: "glove",
+                        statsBadge: "+Dégâts, Critique & Soin",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Offre à la fois des dégâts (AD/AP), du critique et de l'<strong>Omnivampirisme</strong> qui se renforce selon le niveau de PV : très polyvalent."
+                    },
+                    {
+                        name: "Manteau de la nuit",
+                        shortCode: "MAN",
+                        ddragonId: "3814",
+                        cdragonFile: "edge_of_night.png",
+                        altCdragonFile: "guardian_angel.png",
+                        apiNames: ["TFT_Item_GuardianAngel", "TFT_Item_EdgeOfNight"],
+                        comp1: "sword",
+                        comp2: "vest",
+                        statsBadge: "Furtivité & Inciblable",
+                        badgeColor: "text-indigo-300 bg-indigo-950/80 border-indigo-700/50",
+                        effect: "À 60% de PV, le porteur devient brièvement <strong>furtif et inciblable</strong> (forçant les ennemis à changer de cible) et gagne de la vitesse d'attaque."
+                    },
+                    {
+                        name: "Mercure",
+                        shortCode: "MER",
+                        ddragonId: "3140",
+                        cdragonFile: "quicksilver.png",
+                        apiNames: ["TFT_Item_Quicksilver"],
+                        comp1: "cloak",
+                        comp2: "glove",
+                        statsBadge: "Immunité aux contrôles",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Rend le porteur <strong>immunisé aux contrôles de foule</strong> (étourdissements, projections) en début de combat et augmente sa vitesse d'attaque."
+                    },
+                    {
+                        name: "Pistolame Hextech",
+                        shortCode: "PIS",
+                        ddragonId: "3146",
+                        cdragonFile: "hextech_gunblade.png",
+                        apiNames: ["TFT_Item_HextechGunblade"],
+                        comp1: "sword",
+                        comp2: "rod",
+                        statsBadge: "Soin hybride & Soutien",
+                        badgeColor: "text-teal-300 bg-teal-950/80 border-teal-700/50",
+                        effect: "Idéal sur les combattants magiques ou hybrides : soigne le porteur sur tous ses dégâts et redonne des PV à l'allié le plus blessé."
+                    },
+                    {
+                        name: "Lance de Shojin",
+                        shortCode: "SHO",
+                        ddragonId: "3161",
+                        cdragonFile: "spear_of_shojin.png",
+                        apiNames: ["TFT_Item_SpearOfShojin"],
+                        comp1: "sword",
+                        comp2: "tear",
+                        statsBadge: "Sorts en boucle",
+                        badgeColor: "text-blue-300 bg-blue-950/80 border-blue-700/50",
+                        effect: "Permet aux combattants qui dépendent de leur compétence (comme les duellistes ou assassins) de lancer leur sort très fréquemment."
+                    },
+                    {
+                        name: "Cœur intrépide",
+                        shortCode: "COE",
+                        ddragonId: "3742",
+                        cdragonFile: "steadfast_heart.png",
+                        altCdragonFile: "night_harvester.png",
+                        apiNames: ["TFT_Item_NightHarvester", "TFT_Item_SteadfastHeart"],
+                        comp1: "vest",
+                        comp2: "glove",
+                        statsBadge: "Réduction de dégâts",
+                        badgeColor: "text-red-300 bg-red-950/80 border-red-700/50",
+                        effect: "Réduit les dégâts subis tout en apportant des chances de critique : excellent 3e objet défensif sur un combattant de mêlée."
+                    },
+                    {
+                        name: "Gants de voleur",
+                        shortCode: "VOL",
+                        ddragonId: "3139",
+                        cdragonFile: "thiefs_gloves.png",
+                        apiNames: ["TFT_Item_ThiefsGloves"],
+                        comp1: "glove",
+                        comp2: "glove",
+                        statsBadge: "2 objets aléatoires / tour",
+                        badgeColor: "text-purple-300 bg-purple-950/80 border-purple-700/50",
+                        effect: "Occupe les 3 emplacements d'objets et équipe <strong>2 objets aléatoires</strong> à chaque manche : très économique sur un combattant secondaire."
+                    },
+                    {
+                        name: "Force de l'infini",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "FIN",
+                        ddragonId: "3078",
+                        cdragonFile: "infinity_force.png",
+                        altCdragonFile: "tft9_item_ornninfinityforce.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/infinity_force.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_item_ornninfinityforce.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_infinityforce.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_InfinityForce", "TFT9_Item_OrnnInfinityForce"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • +Toutes les stats",
+                        badgeColor: "text-yellow-300 bg-yellow-950/80 border-yellow-700/50",
+                        effect: "Confère un bonus massif à <strong>toutes les statistiques</strong> (PV, Mana, AD, AP, Armure, RM, Vitesse d'attaque) : très polyvalent."
+                    },
+                    {
+                        name: "Danse de la mort",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "DAN",
+                        ddragonId: "6333",
+                        cdragonFile: "deaths_defiance.png",
+                        altCdragonFile: "tft9_item_ornndeathsdefiance.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/deaths_defiance.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_item_ornndeathsdefiance.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_deathsdefiance.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_DeathsDefiance", "TFT9_Item_OrnnDeathsDefiance"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Dégâts différés (4s)",
+                        badgeColor: "text-rose-300 bg-rose-950/80 border-rose-700/50",
+                        effect: "50% des dégâts subis sont infligés sur <strong>4 secondes</strong> sous forme de dégâts non-létaux : évite les one-shots en mêlée."
+                    },
+                    {
+                        name: "Hache infernale",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "HAC",
+                        ddragonId: "3053",
+                        cdragonFile: "hellfire_hatchet.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/hellfire_hatchet.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_HellfireHatchet"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Dégâts % PV max & AS",
+                        badgeColor: "text-orange-300 bg-orange-950/80 border-orange-700/50",
+                        effect: "Les attaques infligent 3% des PV max du porteur en dégâts physiques bonus et octroient de la <strong>Vitesse d'attaque</strong> selon les PV manquants."
+                    },
+                    {
+                        name: "Aube de Silvermere",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "SIL",
+                        ddragonId: "3140",
+                        cdragonFile: "silvermere_dawn.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/silvermere_dawn.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_SilvermereDawn"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Immunité Stun & Étourdissement",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Accorde l'<strong>immunité aux étourdissements</strong> et chaque attaque étourdit la cible pendant 0,8 s (vitesse d'attaque verrouillée à 0,5)."
+                    },
+                    {
+                        name: "Mitaines",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "MIT",
+                        ddragonId: "3139",
+                        cdragonFile: "mittens.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/mittens.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_Mittens"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Vitesse & Immunité Ralent./Brûlure",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Réduit la taille du porteur, augmente sa vitesse de déplacement et le rend <strong>immunisé aux ralentissements, brûlures et hémorragies</strong>."
+                    },
+                    {
+                        name: "Brassard du chercheur",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "BRA",
+                        ddragonId: "3152",
+                        cdragonFile: "seekers_armguard.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/seekers_armguard.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_SeekersArmguard"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • +20 Armure/RM/AP par élimination",
+                        badgeColor: "text-purple-300 bg-purple-950/80 border-purple-700/50",
+                        effect: "Chaque participation à une élimination augmente l'<strong>Armure, la RM et la Puissance (AP)</strong> du porteur de 20."
+                    },
+                    {
+                        name: "Hydre titanesque",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "HYD",
+                        ddragonId: "3748",
+                        cdragonFile: "titanic_hydra.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/titanic_hydra.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_TitanicHydra"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Dégâts de zone sur attaque",
+                        badgeColor: "text-red-300 bg-red-950/80 border-red-700/50",
+                        effect: "Artefact de mêlée orienté dégâts physiques et propagation des attaques en zone."
+                    }
+                ]
+            },
+
+            marksmen: {
+                tabLabel: "🏹 DPS Distance AD",
+                title: "Guide des Objets DPS Distance (AD) – TFT",
+                subtitle: "Vitesse d'attaque, coups critiques et dégâts physiques pour les tireurs",
+                tipsTitle: "Conseils rapides pour débuter – DPS Distance AD",
+                tips: [
+                    {
+                        icon: "🏹",
+                        title: "Tirer de plus en plus vite",
+                        text: "Sur presque tous les tireurs à distance, la <strong class='text-[#F0E6D2]'>Lame de Guinsoo</strong> est l'objet numéro 1 : plus le combat dure, plus le champion tire vite."
+                    },
+                    {
+                        icon: "💥",
+                        title: "Critiques + Perforation",
+                        text: "La <strong class='text-[#F0E6D2]'>Lame d'infini</strong> permet aux compétences AD de faire des critiques, et le <strong class='text-[#F0E6D2]'>Dernier souffle</strong> perce l'armure des tanks."
+                    },
+                    {
+                        icon: "🎯",
+                        title: "Protéger son carry au fond",
+                        text: "Place ton tireur tout au fond dans un coin protégé par tes tanks : il n'a généralement pas besoin d'objet défensif s'il est bien couvert."
+                    }
+                ],
+                items: [
+                    {
+                        name: "Lame de Guinsoo",
+                        shortCode: "GUI",
+                        ddragonId: "3124",
+                        cdragonFile: "guinsoos_rageblade.png",
+                        apiNames: ["TFT_Item_GuinsoosRageblade"],
+                        comp1: "bow",
+                        comp2: "rod",
+                        statsBadge: "+Vitesse d'attaque infinie",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Chaque attaque augmente cumulativement la <strong>Vitesse d'attaque</strong> jusqu'à la fin du combat : incontournable sur les tireurs."
+                    },
+                    {
+                        name: "Lame d'infini",
+                        shortCode: "INF",
+                        ddragonId: "3031",
+                        cdragonFile: "infinity_edge.png",
+                        apiNames: ["TFT_Item_InfinityEdge"],
+                        comp1: "sword",
+                        comp2: "glove",
+                        statsBadge: "Critiques sur Sorts & AD",
+                        badgeColor: "text-red-300 bg-red-950/80 border-red-700/50",
+                        effect: "Octroie beaucoup d'<strong>Attaque (AD)</strong> et permet aux <strong>compétences physiques d'infliger des coups critiques</strong>."
+                    },
+                    {
+                        name: "Dernier souffle",
+                        shortCode: "DER",
+                        ddragonId: "3035",
+                        cdragonFile: "last_whisper.png",
+                        apiNames: ["TFT_Item_LastWhisper"],
+                        comp1: "bow",
+                        comp2: "glove",
+                        statsBadge: "Perce l'Armure (-30%)",
+                        badgeColor: "text-orange-300 bg-orange-950/80 border-orange-700/50",
+                        effect: "Réduit de 30% l'<strong>Armure</strong> des ennemis touchés par des dégâts physiques : indispensable pour traverser la frontline adverse."
+                    },
+                    {
+                        name: "Tueur de géants",
+                        shortCode: "TUE",
+                        ddragonId: "3036",
+                        cdragonFile: "giant_slayer.png",
+                        altCdragonFile: "madreds_bloodrazor.png",
+                        apiNames: ["TFT_Item_MadredsBloodrazor", "TFT_Item_GiantSlayer"],
+                        comp1: "sword",
+                        comp2: "bow",
+                        statsBadge: "+Dégâts contre gros PV",
+                        badgeColor: "text-yellow-300 bg-yellow-950/80 border-yellow-700/50",
+                        effect: "Augmente fortement tous les dégâts infligés contre les cibles ayant beaucoup de <strong>PV max</strong> (tanks et colosses)."
+                    },
+                    {
+                        name: "Lame mortelle",
+                        shortCode: "MOR",
+                        ddragonId: "3142",
+                        cdragonFile: "deathblade.png",
+                        apiNames: ["TFT_Item_Deathblade"],
+                        comp1: "sword",
+                        comp2: "sword",
+                        statsBadge: "+Attaque (AD) brute",
+                        badgeColor: "text-rose-300 bg-rose-950/80 border-rose-700/50",
+                        effect: "Confère un énorme montant brut d'<strong>Attaque (AD)</strong> et d'amplification des dégâts : simple et redoutable sur les tireurs."
+                    },
+                    {
+                        name: "Fureur du kraken / Runaan",
+                        subtitle: "Anciennement Ouragan de Runaan",
+                        shortCode: "KRA",
+                        ddragonId: "3085",
+                        cdragonFile: "runaans_hurricane.png",
+                        altCdragonFile: "krakens_fury.png",
+                        apiNames: ["TFT_Item_RunaansHurricane", "TFT_Item_KrakensFury"],
+                        comp1: "bow",
+                        comp2: "cloak",
+                        statsBadge: "+Vitesse d'attaque & AD",
+                        badgeColor: "text-cyan-300 bg-cyan-950/80 border-cyan-700/50",
+                        effect: "Augmente la vitesse d'attaque, la résistance magique et renforce les attaques de base sur la durée du combat."
+                    },
+                    {
+                        name: "Buff rouge",
+                        shortCode: "ROU",
+                        ddragonId: "3094",
+                        cdragonFile: "red_buff.png",
+                        altCdragonFile: "rapid_firecannon.png",
+                        apiNames: ["TFT_Item_RapidFireCannon", "TFT_Item_RedBuff"],
+                        comp1: "bow",
+                        comp2: "bow",
+                        statsBadge: "+Vitesse d'attaque & Anti-Soin",
+                        badgeColor: "text-red-300 bg-red-950/80 border-red-700/50",
+                        effect: "Octroie une énorme <strong>Vitesse d'attaque</strong> et applique <strong>Brûlure</strong> et <strong>Hémorragie</strong> (anti-soin) à chaque attaque."
+                    },
+                    {
+                        name: "Brise-garde",
+                        shortCode: "BRI",
+                        ddragonId: "3135",
+                        cdragonFile: "guardbreaker.png",
+                        altCdragonFile: "power_gauntlet.png",
+                        apiNames: ["TFT_Item_PowerGauntlet", "TFT_Item_Guardbreaker"],
+                        comp1: "belt",
+                        comp2: "glove",
+                        statsBadge: "Bonus contre Boucliers",
+                        badgeColor: "text-teal-300 bg-teal-950/80 border-teal-700/50",
+                        effect: "Donne PV, vitesse d'attaque et critique, et amplifie fortement les dégâts après avoir frappé un ennemi sous <strong>bouclier</strong>."
+                    },
+                    {
+                        name: "Lance de Shojin",
+                        shortCode: "SHO",
+                        ddragonId: "3161",
+                        cdragonFile: "spear_of_shojin.png",
+                        apiNames: ["TFT_Item_SpearOfShojin"],
+                        comp1: "sword",
+                        comp2: "tear",
+                        statsBadge: "+Mana par attaque",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Très utile sur les tireurs AD qui lancent souvent une compétence (comme Ezreal, Caitlyn ou Corki) pour accélérer leur cycle de sorts."
+                    },
+                    {
+                        name: "Soif-de-sang",
+                        shortCode: "SOI",
+                        ddragonId: "3072",
+                        cdragonFile: "bloodthirster.png",
+                        apiNames: ["TFT_Item_Bloodthirster"],
+                        comp1: "sword",
+                        comp2: "cloak",
+                        statsBadge: "Vol de vie & Bouclier",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Apporte du soin sur les dégâts et un <strong>bouclier</strong> salvateur si des assassins ou des sorts de zone atteignent la ligne arrière."
+                    },
+                    {
+                        name: "Le Collecteur",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "COL",
+                        ddragonId: "6676",
+                        cdragonFile: "the_collector.png",
+                        altCdragonFile: "tft9_item_ornnthecollector.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/the_collector.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_item_ornnthecollector.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_thecollector.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_TheCollector", "TFT9_Item_OrnnTheCollector"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Exécution <12% PV & PO",
+                        badgeColor: "text-amber-300 bg-amber-950/80 border-amber-700/50",
+                        effect: "Les attaques et compétences <strong>exécutent</strong> les ennemis sous 12% de PV max (33% de chance de drop <strong>1 PO</strong> sur élimination)."
+                    },
+                    {
+                        name: "Lame du parieur",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "PAR",
+                        ddragonId: "3087",
+                        cdragonFile: "gamblers_blade.png",
+                        altCdragonFile: "tft7_item_shimmerscalegamblersblade.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/shimmerscale/gamblers_blade.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/gamblers_blade.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_gamblersblade.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_GamblersBlade", "TFT7_Item_ShimmerscaleGamblersBlade"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Vitesse d'attaque & PO",
+                        badgeColor: "text-yellow-300 bg-yellow-950/80 border-yellow-700/50",
+                        effect: "Octroie +1% de <strong>Vitesse d'attaque</strong> par PO en banque (jusqu'à 30 PO) et 6% de chance de gagner <strong>1 PO</strong> par attaque."
+                    },
+                    {
+                        name: "Canon ultrarapide",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "CAN",
+                        ddragonId: "3094",
+                        cdragonFile: "rapid_firecannon.png",
+                        altCdragonFile: "tft_item_artifact_rapidfirecannon.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/rapid_firecannon.png",
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/icons/items/hexcore/tft_item_artifact_rapidfirecannon.tft_set13.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_RapidFirecannon", "TFT_Item_RapidFireCannon"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • +1 Portée (+1 / élimination)",
+                        badgeColor: "text-cyan-300 bg-cyan-950/80 border-cyan-700/50",
+                        effect: "Confère de la Vitesse d'attaque et <strong>+1 portée d'attaque</strong>, augmentée de +1 à chaque élimination du porteur."
+                    },
+                    {
+                        name: "Lames scintillantes",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "SCI",
+                        ddragonId: "3124",
+                        cdragonFile: "flickerblades.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/flickerblades.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_Flickerblades"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • AS cumulable + AD/AP",
+                        badgeColor: "text-emerald-300 bg-emerald-950/80 border-emerald-700/50",
+                        effect: "Chaque attaque donne de la <strong>Vitesse d'attaque</strong> cumulable et, toutes les 3 attaques, octroie un bonus d'<strong>AD et d'AP</strong>."
+                    },
+                    {
+                        name: "Osselets de poisson",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "OSS",
+                        ddragonId: "3085",
+                        cdragonFile: "fishbones.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/fishbones.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_Fishbones"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • +2 Portée & Cibles aléatoires",
+                        badgeColor: "text-rose-300 bg-rose-950/80 border-rose-700/50",
+                        effect: "Octroie <strong>+2 portée d'attaque</strong> ; les attaques de base ciblent des ennemis aléatoires avec un bonus d'AD et de Vitesse d'attaque."
+                    },
+                    {
+                        name: "Bout de l'esprit",
+                        subtitle: "Artefact Set 18 • Enclume à artefacts",
+                        shortCode: "BOU",
+                        ddragonId: "3091",
+                        cdragonFile: "wits_end.png",
+                        artifactUrls: [
+                            "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/wits_end.png"
+                        ],
+                        apiNames: ["TFT_Item_Artifact_WitsEnd"],
+                        isArtifact: true,
+                        obtainText: "Enclume à artefacts",
+                        statsBadge: "Artefact Set 18 • Vitesse d'attaque & Magique",
+                        badgeColor: "text-sky-300 bg-sky-950/80 border-sky-700/50",
+                        effect: "Artefact d'attaque rapide idéal sur les tireurs hybrides ou à effet à l'impact."
+                    }
+                ]
+            }
+        };
+
+// ---------- État ----------
+let activeCategoryKey = location.hash.slice(1) in CATEGORIES_DATA ? location.hash.slice(1) : "tanks";
+const isCraft = () => activeCategoryKey === "craft";
+let currentSearchQuery = "";
+let pickedComps = [];            // 0 à 2 clés de COMPONENTS_META
+const COMP_ORDER = ["sword","bow","rod","tear","vest","cloak","belt","glove"];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+async function loadOfficialCDragonMetadata() {
+  const dot = document.getElementById("status-dot"), text = document.getElementById("status-text");
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5000);
+    const res = await fetch(CDRAGON_JSON, { signal: ctrl.signal }); clearTimeout(t);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const allItems = [];
+    if (data && Array.isArray(data.items)) allItems.push(...data.items);
+    if (data && data.setData && Array.isArray(data.setData)) {
+      for (const s of data.setData) {
+        if (s && Array.isArray(s.items)) allItems.push(...s.items);
+      }
+    }
+    for (const it of allItems) {
+      if (it && it.icon) {
+        let p = String(it.icon).toLowerCase().trim().replace(/^\//,"").replace(/\.(tex|dds)$/,".png");
+        if (!p.endsWith(".png")) p += ".png";
+        const fullUrl = CDRAGON_GAME + p;
+        if (it.apiName) {
+          dynamicIconRegistry.set(it.apiName.toLowerCase(), fullUrl);
+        }
+        if (it.name) {
+          const nKey = String(it.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+          // Privilégier les icônes d'artefacts TFT si le nom existe plusieurs fois
+          if (!dynamicNameIconRegistry.has(nKey) || (it.apiName && /artifact|ornn|shimmerscale/i.test(it.apiName))) {
+            dynamicNameIconRegistry.set(nKey, fullUrl);
+          }
+        }
+      }
+    }
+    dot.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-400";
+    text.textContent = "Icônes TFT synchronisées (patch actuel)";
+    renderList(); renderPicker();
+  } catch (e) {
+    dot.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-400";
+    text.textContent = "Icônes Data Dragon (les initiales s'affichent si une icône manque)";
+  }
+}
+
+function imgHTML(entry, size, alt) {
+  const c = buildIconCandidates(entry);
+  return `<img src="${c[0]}" alt="${esc(alt)}" title="${esc(alt)}" loading="lazy"
+    data-candidates="${esc(JSON.stringify(c))}" data-idx="0" onerror="handleImageFallback(this)"
+    class="${size} object-cover block">`;
+}
+
+// ---------- Onglets ----------
+function renderTabs() {
+  const box = document.getElementById("category-tabs"); box.innerHTML = "";
+  Object.entries(CATEGORIES_DATA).sort(([a],[b]) => (a === "craft") - (b === "craft")).forEach(([key, cat]) => {
+    const on = key === activeCategoryKey;
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role","tab"); b.setAttribute("aria-selected", on);
+    b.className = (key === "craft" ? "col-span-2 sm:col-span-1 " : "") + (on
+      ? "px-3.5 py-2 rounded-lg bg-gradient-to-r from-[#C89B3C] to-[#785A28] text-[#091428] font-bold text-xs sm:text-sm shadow-md"
+      : "px-3.5 py-2 rounded-lg bg-[#11223D] hover:bg-[#193054] text-[#D8D0C0] border border-[#785A28]/50 font-medium text-xs sm:text-sm transition");
+    b.textContent = cat.tabLabel;
+    b.onclick = () => selectCategory(key);
+    box.appendChild(b);
+  });
+}
+function selectCategory(key) {
+  activeCategoryKey = key;
+  try { history.replaceState(null, "", "#" + key); } catch (e) {}
+  const cat = CATEGORIES_DATA[key];
+  document.getElementById("sheet-title").textContent = cat.title;
+  document.getElementById("sheet-subtitle").textContent = cat.subtitle;
+  document.getElementById("tips-heading").textContent = cat.tipsTitle;
+  document.getElementById("comp-section").classList.toggle("hidden", key !== "craft");
+  const headCols = document.querySelectorAll(".head-grid > div");
+  if (headCols.length >= 3) headCols[2].textContent = key === "craft" ? "Composants" : "Composants / Obtention";
+  renderTabs(); renderTips(); renderPicker(); renderList();
+}
+
+// ---------- Recherche ----------
+function handleSearch(v) {
+  currentSearchQuery = norm(v.trim());
+  document.getElementById("clear-search-btn").classList.toggle("hidden", !currentSearchQuery);
+  renderList();
+}
+function clearSearch() { const i = document.getElementById("search-input"); i.value = ""; handleSearch(""); i.focus(); }
+
+// ---------- Sélecteur de composants ----------
+function renderPicker() {
+  const box = document.getElementById("comp-picker"); box.innerHTML = "";
+  COMP_ORDER.forEach(k => {
+    const m = COMPONENTS_META[k], n = pickedComps.filter(x => x === k).length;
+    const b = document.createElement("button");
+    b.type = "button"; b.title = m.name; b.setAttribute("aria-pressed", n > 0);
+    b.className = "comp-btn relative flex flex-col items-center w-[72px] p-1.5 rounded-lg bg-[#091428] border border-[#785A28]/60 " + (n ? "sel" : "");
+    b.innerHTML = `<div class="w-9 h-9 rounded component-frame overflow-hidden">${imgHTML(m,"w-9 h-9",m.name)}</div>
+      <span class="text-[10px] leading-tight text-center mt-1 text-[#D8D0C0]">${esc(m.name)}</span>
+      ${n ? `<span class="absolute -top-1.5 -right-1.5 bg-[#C8AA6E] text-[#091428] text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">${n}</span>` : ""}`;
+    b.onclick = () => pickComp(k);
+    box.appendChild(b);
+  });
+  document.getElementById("clear-comps").classList.toggle("hidden", pickedComps.length === 0);
+  const names = pickedComps.map(k => COMPONENTS_META[k].name);
+  document.getElementById("comp-hint").innerHTML = pickedComps.length === 0
+    ? "Choisis 1 composant pour voir tout ce qu'il permet, ou 2 pour voir la recette exacte."
+    : pickedComps.length === 1
+      ? `<strong class="text-[#F0E6D2]">${esc(names[0])}</strong> sélectionné : voici tout ce qu'il permet. Ajoute un 2ᵉ composant pour la recette exacte.`
+      : `Recette : <strong class="text-[#F0E6D2]">${esc(names[0])} + ${esc(names[1])}</strong>. Un nouveau clic repart de zéro avec ce composant.`;
+}
+function pickComp(k) {
+  if (pickedComps.length >= 2) pickedComps = [k];
+  else pickedComps.push(k);
+  renderPicker(); renderList();
+}
+function clearComps() { pickedComps = []; renderPicker(); renderList(); }
+
+// ---------- Liste ----------
+function matches(item) {
+  if (isCraft() && item.isArtifact) return false;
+  if (!isCraft()) { /* pas de filtre composants hors onglet craft */ }
+  else if (pickedComps.length === 1 && ![item.comp1, item.comp2].includes(pickedComps[0])) return false;
+  else if (pickedComps.length === 2 && [item.comp1, item.comp2].sort().join() !== [...pickedComps].sort().join()) return false;
+  if (!currentSearchQuery) return true;
+  const c1Name = item.comp1 && COMPONENTS_META[item.comp1] ? COMPONENTS_META[item.comp1].name : (item.obtainText || "Artefact");
+  const c2Name = item.comp2 && COMPONENTS_META[item.comp2] ? COMPONENTS_META[item.comp2].name : "";
+  const hay = norm([item.name, item.subtitle||"", item.statsBadge||"", c1Name, c2Name, item.effect.replace(/<[^>]+>/g,"")].join(" "));
+  return hay.includes(currentSearchQuery);
+}
+function highlight(text) {
+  if (!currentSearchQuery) return esc(text);
+  const plain = norm(text), i = plain.indexOf(currentSearchQuery);
+  if (i < 0 || plain.length !== text.length) return esc(text);
+  const j = i + currentSearchQuery.length;
+  return esc(text.slice(0,i)) + "<mark>" + esc(text.slice(i,j)) + "</mark>" + esc(text.slice(j));
+}
+function compHTML(k) {
+  const m = COMPONENTS_META[k];
+  const mine = isCraft() && pickedComps.includes(k);
+  return `<div class="flex flex-col items-center text-center w-20" title="${esc(m.name)}">
+    <div class="w-[38px] h-[38px] rounded-md component-frame overflow-hidden ${mine ? "ring-2 ring-[#C8AA6E]" : ""}">${imgHTML(m,"w-[38px] h-[38px]",m.name)}</div>
+    <span class="text-[10px] sm:text-[11px] text-[#A09B8C] leading-tight mt-1">${esc(m.name)}</span></div>`;
+}
+function renderList() {
+  const list = document.getElementById("items-list"); list.innerHTML = "";
+  const global = !!currentSearchQuery || isCraft();
+  const seen = new Set(), rows = [];
+  const keys = global ? Object.keys(CATEGORIES_DATA) : [activeCategoryKey];
+  keys.forEach(ck => CATEGORIES_DATA[ck].items.forEach(it => {
+    if (!matches(it)) return;
+    const id = it.name + (it.comp1 || "art") + (it.comp2 || "");
+    if (seen.has(id)) return;           // évite les doublons entre onglets
+    seen.add(id); rows.push({ it, ck });
+  }));
+
+  // Avec 1 composant : on regroupe par second composant nécessaire
+  if (isCraft() && pickedComps.length === 1) {
+    const other = it => it.comp1 === pickedComps[0] ? it.comp2 : it.comp1;
+    rows.sort((a, b) => COMP_ORDER.indexOf(other(a.it)) - COMP_ORDER.indexOf(other(b.it)));
+  }
+
+  const plural = rows.length > 1 ? "s" : "";
+  const artCount = rows.filter(r => r.it.isArtifact).length;
+  const stdCount = rows.length - artCount;
+  document.getElementById("result-count").textContent = isCraft()
+    ? (pickedComps.length ? `${rows.length} objet${plural} réalisable${plural} avec ta sélection` : `${rows.length} objets au total : sélectionne des composants pour filtrer`)
+    : global
+      ? `${rows.length} résultat${plural} trouvé${plural} dans tous les onglets (${stdCount} standard${stdCount > 1 ? "s" : ""}, ${artCount} artefact${artCount > 1 ? "s" : ""})`
+      : `${stdCount} objet${stdCount > 1 ? "s" : ""} standard${stdCount > 1 ? "s" : ""} + ${artCount} artefact${artCount > 1 ? "s" : ""} dans cet onglet`;
+
+  if (!rows.length) {
+    const msg = isCraft() && pickedComps.length === 2 && !currentSearchQuery
+      ? "Aucun objet de ce guide pour cette combinaison. Essaie un autre second composant."
+      : "Aucun objet ne correspond.";
+    list.innerHTML = `<div class="py-10 px-4 text-center text-[#A09B8C]">${msg} <button class="underline text-[#C8AA6E]" onclick="clearSearch();clearComps()">Tout réinitialiser</button></div>`;
+    return;
+  }
+  // Séparer les objets normaux (craftables) des artefacts tout en conservant l'ordre interne
+  const normalRows = rows.filter(r => !r.it.isArtifact);
+  const artifactRows = rows.filter(r => r.it.isArtifact);
+  const orderedRows = [...normalRows, ...artifactRows];
+
+  function appendRowElement({ it, ck }, idx) {
+    const tr = document.createElement("div");
+    tr.className = `row-item row-grid px-4 py-3 hover:bg-[#132544] transition-colors ${idx%2 ? "bg-[#0D1930]/85" : "bg-[#0A1428]"}`;
+    tr.style.animationDelay = Math.min(idx * 20, 300) + "ms";
+    tr.innerHTML = `
+      <div class="inline-flex w-[56px] h-[56px] rounded-lg ${it.isArtifact ? "artifact-frame" : "item-frame"} overflow-hidden">${imgHTML(it,"w-[52px] h-[52px]",it.name)}</div>
+      <div>
+        <div class="font-bold text-sm sm:text-base leading-snug">${highlight(it.name)}</div>
+        ${it.subtitle ? `<div class="text-[11px] text-[#A09B8C] mt-0.5">${esc(it.subtitle)}</div>` : ""}
+        <div class="flex flex-wrap gap-1 mt-1.5">
+          ${it.statsBadge ? `<span class="px-2 py-0.5 rounded border text-[10px] font-semibold ${it.badgeColor}">${esc(it.statsBadge)}</span>` : ""}
+          ${global ? `<span class="px-2 py-0.5 rounded border border-[#785A28]/50 text-[10px] text-[#A09B8C]">${esc(CATEGORIES_DATA[ck].tabLabel)}</span>` : ""}
+        </div>
+      </div>
+      <div class="c-recipe flex items-center justify-center gap-2">${it.isArtifact
+        ? `<div class="flex flex-col items-center text-center px-3 py-1.5 rounded-lg bg-[#091428] border border-[#C8AA6E]/40"><span class="text-xs font-semibold text-[#C8AA6E]">⚒️ ${esc(it.obtainText || "Artefact")}</span><span class="text-[10px] text-[#A09B8C]">Non-craftable</span></div>`
+        : `${compHTML(it.comp1)}<span class="text-[#C8AA6E] font-bold text-lg pb-4 select-none">+</span>${compHTML(it.comp2)}`}</div>
+      <div class="c-effect text-[#D8D0C0] text-xs sm:text-sm leading-relaxed">${it.effect}</div>`;
+    list.appendChild(tr);
+  }
+
+  if (normalRows.length && artifactRows.length) {
+    const secNormal = document.createElement("div");
+    secNormal.className = "px-4 py-2 bg-[#0C1A30] border-b border-[#C8AA6E]/30 flex items-center justify-between";
+    secNormal.innerHTML = `<span class="text-xs font-hextech font-bold uppercase tracking-wider text-[#C8AA6E]">⚔️ Objets standard (craftables)</span><span class="text-[11px] text-[#A09B8C]">${normalRows.length} objet${normalRows.length > 1 ? "s" : ""}</span>`;
+    list.appendChild(secNormal);
+  }
+
+  normalRows.forEach((r, idx) => appendRowElement(r, idx));
+
+  if (artifactRows.length) {
+    const secArt = document.createElement("div");
+    secArt.className = "px-4 py-2.5 bg-gradient-to-r from-[#162742] via-[#1C2F4E] to-[#162742] border-y border-[#C8AA6E]/50 flex flex-wrap items-center justify-between gap-2";
+    secArt.innerHTML = `<span class="text-xs font-hextech font-bold uppercase tracking-wider text-[#F0E6D2]">🏺 Artefacts recommandés pour cette classe</span><span class="text-[11px] text-[#C8AA6E]">Enclume à artefacts • ${artifactRows.length} artefact${artifactRows.length > 1 ? "s" : ""}</span>`;
+    list.appendChild(secArt);
+    artifactRows.forEach((r, idx) => appendRowElement(r, idx));
+  }
+}
+
+function renderTips() {
+  const grid = document.getElementById("tips-grid"); grid.innerHTML = "";
+  CATEGORIES_DATA[activeCategoryKey].tips.forEach(t => {
+    const c = document.createElement("div");
+    c.className = "bg-[#091428]/85 border border-[#785A28]/50 rounded-xl p-3.5";
+    c.innerHTML = `<div class="font-semibold mb-1 flex items-center gap-1.5"><span>${t.icon}</span> ${t.title}</div><p class="text-[#A09B8C] leading-relaxed">${t.text}</p>`;
+    grid.appendChild(c);
+  });
+}
+
+// ---------- Utilitaires ----------
+function showToast(msg) {
+  const t = document.getElementById("toast-box"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.add("hidden"), 4200);
+}
+window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (k in CATEGORIES_DATA && k !== activeCategoryKey) selectCategory(k); });
+document.addEventListener("DOMContentLoaded", () => { renderPicker(); selectCategory(activeCategoryKey); loadOfficialCDragonMetadata(); });
+</script>
+</body>
+</html>
